@@ -13,6 +13,13 @@ export default {
       "supportsTablet": true,
       "bundleIdentifier": "com.ayuxacare.app",
       "googleServicesFile": "./GoogleService-Info.plist",
+      // The app only uses standard HTTPS, which is exempt from US export
+      // documentation. Setting this writes ITSAppUsesNonExemptEncryption=false into
+      // Info.plist so App Store Connect does not ask the export-compliance
+      // question on every build.
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "NSCameraUsageDescription": "Ayuxa needs camera access to let you take photos of prescriptions, lab reports, and your profile picture.",
         "NSPhotoLibraryUsageDescription": "Ayuxa needs photo library access to let you upload prescriptions, lab reports, and your profile picture.",
