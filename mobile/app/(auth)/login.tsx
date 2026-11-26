@@ -19,10 +19,20 @@ import { sanitizePhoneInput, isValidIndianMobile } from '@/utils/validation';
 
 const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '351969749690-lgbb5emsvvjsmtegnf44vvebd7lcna1k.apps.googleusercontent.com';
 
-GoogleSignin.configure({
-    webClientId: WEB_CLIENT_ID,
-    offlineAccess: true,
-});
+// On iOS the Google SDK needs an iOS OAuth client (CLIENT_ID in GoogleService-Info.plist).
+// Calling configure() without one can raise a native exception during app start-up, which
+// crashes the app before the first screen. Google sign-in is not offered on iOS yet (see the
+// button's onPress below), so only configure it where it is actually used.
+if (Platform.OS !== 'ios') {
+    try {
+        GoogleSignin.configure({
+            webClientId: WEB_CLIENT_ID,
+            offlineAccess: true,
+        });
+    } catch (e) {
+        console.warn('Google Sign-In configure failed:', e);
+    }
+}
 
 // Figma-exported assets
 const logoImage = require('@/assets/images/nameandlogo.png');

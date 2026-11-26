@@ -41,14 +41,19 @@ export const sanitizePhoneInput = (text: string): string => {
 /** True for a complete Indian mobile number: exactly 10 digits, first digit 6-9. */
 export const isValidIndianMobile = (phone: string): boolean => /^[6-9]\d{9}$/.test(phone);
 
+// Letters of any script the app supports (Latin + all Indic scripts) written as explicit
+// ranges. Unicode property escapes (\p{L}) are avoided on purpose: Hermes' support for
+// them is limited and they were a suspect in a start-up crash on iOS.
+const LETTER = 'A-Za-z\u00C0-\u024F\u0900-\u0DFF';
+
 /** Removes characters that are not valid in a person's name (digits, symbols). */
 export const sanitizeNameInput = (text: string, maxLength = 60): string =>
-  (text || '').replace(/[^\p{L}\p{M}\s.'-]/gu, '').replace(/\s{2,}/g, ' ').slice(0, maxLength);
+  (text || '').replace(new RegExp(`[^${LETTER} .'-]`, 'g'), '').replace(/\s{2,}/g, ' ').slice(0, maxLength);
 
 /** A person's name: letters (any script), spaces, . ' - ; 3 to 60 characters. */
 export const isValidPersonName = (name: string): boolean => {
   const n = (name || '').trim();
-  return n.length >= 3 && n.length <= 60 && /^[\p{L}\p{M}][\p{L}\p{M}\s.'-]*$/u.test(n);
+  return n.length >= 3 && n.length <= 60 && new RegExp(`^[${LETTER}][${LETTER} .'-]*$`).test(n);
 };
 
 /** Indian pincode: 6 digits, first digit 1-9 (rejects 000000). */
@@ -57,7 +62,7 @@ export const isValidPincode = (pin: string): boolean => /^[1-9]\d{5}$/.test(pin)
 /** Free-text medical fields (allergies etc.) must not be numeric-only. */
 export const isValidMedicalText = (text: string): boolean => {
   const t = (text || '').trim();
-  return t.length === 0 || (/\p{L}/u.test(t) && !/^[\d\s,.\-]+$/.test(t));
+  return t.length === 0 || (new RegExp(`[${LETTER}]`).test(t) && !/^[\d\s,.\-]+$/.test(t));
 };
 
 export const getValidationError = (field: string, value: string): string | null => {

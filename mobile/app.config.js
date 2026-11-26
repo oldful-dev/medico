@@ -92,6 +92,7 @@ export default {
       "@react-native-community/datetimepicker",
       "@react-native-google-signin/google-signin",
       "./plugins/withAndroidHardening.js",
+      "./plugins/withIosModularHeaders.js",
       [
         "expo-image-picker",
         {
