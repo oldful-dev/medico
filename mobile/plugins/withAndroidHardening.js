@@ -296,6 +296,8 @@ const withMainActivitySecureFlag = (config) => {
     return withMainActivity(config, (config) => {
         const contents = config.modResults.contents;
         if (contents.includes('FLAG_SECURE')) return config; // already applied
+        // Opt-out for test/review builds: EXPO_PUBLIC_ALLOW_SCREEN_CAPTURE=true at prebuild time.
+        if (process.env.EXPO_PUBLIC_ALLOW_SCREEN_CAPTURE === 'true') return config;
 
         const isKotlin = config.modResults.language === 'kt';
         const importLine = isKotlin ? 'import android.view.WindowManager\n' : 'import android.view.WindowManager;\n';

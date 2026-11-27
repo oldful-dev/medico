@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
-import { checkAndStartUpdate } from 'expo-in-app-updates';
 
 /**
  * Google Play In-App Updates (Android only). All UI (the immediate/flexible
@@ -20,6 +19,16 @@ export function useInAppUpdate() {
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
+
+    // Loaded lazily and only on Android: expo-in-app-updates has no iOS native module, so a
+    // top-level import throws "Cannot find native module 'ExpoInAppUpdates'" during app start
+    // on iOS and kills the app.
+    let checkAndStartUpdate: (immediate: boolean) => Promise<unknown>;
+    try {
+      checkAndStartUpdate = require('expo-in-app-updates').checkAndStartUpdate;
+    } catch {
+      return; // module unavailable — never block normal app usage
+    }
 
     const runCheck = () => {
       if (checking.current) return;

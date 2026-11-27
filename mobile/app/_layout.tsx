@@ -8,7 +8,7 @@ import { useFonts } from 'expo-font';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import JailMonkey from 'jail-monkey';
-import { usePreventScreenCapture } from 'expo-screen-capture';
+import { preventScreenCaptureAsync, allowScreenCaptureAsync } from 'expo-screen-capture';
 import { useTranslation } from 'react-i18next';
 import { CustomAlertModal } from '@/components/common/CustomAlertModal';
 import { GlobalAlertHost } from '@/components/common/GlobalAlertHost';
@@ -149,7 +149,14 @@ function RootLayoutContent() {
   // app opens (not just on individual PHI screens) — this app deals with
   // medical data end to end, not only on the handful of screens that used to
   // carry their own usePreventScreenCapture() call.
-  usePreventScreenCapture('app-wide');
+  // Set EXPO_PUBLIC_ALLOW_SCREEN_CAPTURE=true in .env (before building) to allow
+  // screenshots/recordings, e.g. for App Review videos or bug reports. Leave it unset
+  // (or false) for store releases so patient data stays protected.
+  useEffect(() => {
+    if (process.env.EXPO_PUBLIC_ALLOW_SCREEN_CAPTURE === 'true') return;
+    preventScreenCaptureAsync('app-wide').catch(() => {});
+    return () => { allowScreenCaptureAsync('app-wide').catch(() => {}); };
+  }, []);
 
   useEffect(() => {
     (async () => {
