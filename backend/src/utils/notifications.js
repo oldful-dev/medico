@@ -310,7 +310,21 @@ const sendExpiryReminder = async ({ user, plan, daysLeft, expiryDate }) => {
 // ─── OTP (Fast2SMS SMS — unchanged) ───────────────────────
 // OTP delivery remains on Fast2SMS SMS. Do not route to Interakt.
 
+// ─── App Store / Play review demo login ─────────────────────
+// Reviewers cannot receive SMS, so one designated number logs in with a fixed OTP.
+// Active ONLY when both DEMO_LOGIN_PHONE and DEMO_LOGIN_OTP are set in the server .env;
+// unset either to switch it off. No SMS is sent for this number, and it applies to this
+// exact number only. Never point it at a real customer's number.
+const last10 = (v) => String(v || '').replace(/\D/g, '').slice(-10);
+const isDemoLoginPhone = (phoneNumber) =>
+    !!process.env.DEMO_LOGIN_PHONE && !!process.env.DEMO_LOGIN_OTP &&
+    last10(phoneNumber).length === 10 && last10(phoneNumber) === last10(process.env.DEMO_LOGIN_PHONE);
+
 const requestFast2SMSOTP = async (phoneNumber) => {
+    if (isDemoLoginPhone(phoneNumber)) {
+        logger.info('[OTP] Demo login number — fixed OTP, SMS skipped');
+        return { success: true };
+    }
     const otp = Math.floor(1000 + Math.random() * 9000).toString(); // 4-digit OTP
     const { sendSMS } = require('../services/sms');
 
@@ -341,6 +355,9 @@ const requestFast2SMSOTP = async (phoneNumber) => {
 };
 
 const verifyFast2SMSOTP = async (phoneNumber, code) => {
+    if (isDemoLoginPhone(phoneNumber)) {
+        return { success: String(code) === String(process.env.DEMO_LOGIN_OTP) };
+    }
     const otpRecord = await prisma.otpLog.findFirst({
         where: {
             phoneNumber,
