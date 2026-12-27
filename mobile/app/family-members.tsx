@@ -175,6 +175,10 @@ export default function FamilyMembersScreen() {
             triggerAlert(t('family_members.alerts.missing_info_title'), 'Allergies, chronic conditions and emergency notes must be text (for example "Penicillin, Dust"), not just numbers.');
             return;
         }
+        if (form.dateOfBirth && form.dateOfBirth > formatLocalDateToYYYYMMDD(new Date())) {
+            triggerAlert(t('family_members.alerts.missing_info_title'), 'Date of birth cannot be in the future.');
+            return;
+        }
         setSaving(true);
         try {
             let res;

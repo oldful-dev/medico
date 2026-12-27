@@ -1,5 +1,5 @@
 // SOS Countdown Overlay - Full screen countdown before triggering emergency
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Fonts } from '@/constants/theme';
@@ -14,17 +14,30 @@ export default function SOSCountdown({ seconds = 3, onComplete, onCancel }: SOSC
     const { t } = useTranslation();
     const [count, setCount] = useState(seconds);
 
+    // Becomes true once the countdown has either fired or been cancelled, so the
+    // SOS can never be sent twice, or after the user pressed Cancel.
+    const doneRef = useRef(false);
+    const onCompleteRef = useRef(onComplete);
+    useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+
     useEffect(() => {
+        if (doneRef.current) return;
         if (count > 0) {
             const timer = setTimeout(() => setCount(count - 1), 1000);
             return () => clearTimeout(timer);
-        } else {
-            onComplete?.();
         }
-    }, [count, onComplete]);
+        doneRef.current = true;
+        onCompleteRef.current?.();
+    }, [count]);
+
+    const handleCancel = () => {
+        if (doneRef.current) return;
+        doneRef.current = true;
+        onCancel?.();
+    };
 
     return (
-        <Modal transparent={true} visible={true} animationType="fade">
+        <Modal transparent={true} visible={true} animationType="fade" onRequestClose={handleCancel}>
             <View style={[styles.container, { backgroundColor: 'rgba(0,0,0,0.85)' }]}>
                 <View style={styles.content}>
                     <Text style={styles.warningText}>{t('sos.countdown.emergency_alert')}</Text>
@@ -34,7 +47,7 @@ export default function SOSCountdown({ seconds = 3, onComplete, onCancel }: SOSC
                         <Text style={styles.countText}>{count}</Text>
                     </View>
 
-                    <TouchableOpacity style={styles.cancelBtn} onPress={onCancel}>
+                    <TouchableOpacity style={styles.cancelBtn} onPress={handleCancel}>
                         <Text style={styles.cancelText}>{t('sos.countdown.cancel')}</Text>
                     </TouchableOpacity>
                 </View>

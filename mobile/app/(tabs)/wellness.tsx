@@ -75,9 +75,7 @@ export default function WellnessScreen() {
             setPage(0);
             setWellnessBanners(bannerRes || []);
         } catch {
-            setAllProducts([]);
-            setDisplayedProducts([]);
-            setWellnessBanners([]);
+            // Offline or server error: keep whatever is already on screen.
         }
     }, []);
 

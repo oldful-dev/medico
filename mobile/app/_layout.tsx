@@ -12,6 +12,7 @@ import { preventScreenCaptureAsync, allowScreenCaptureAsync } from 'expo-screen-
 import { useTranslation } from 'react-i18next';
 import { CustomAlertModal } from '@/components/common/CustomAlertModal';
 import { GlobalAlertHost } from '@/components/common/GlobalAlertHost';
+import { OfflineBanner } from '@/components/common/OfflineBanner';
 import { showGlobalAlert } from '@/utils/globalAlert';
 import { appMessageService, AppMessage } from '@/services/api/appMessageService';
 import { notificationService } from '@/services/device/notificationService';
@@ -81,6 +82,20 @@ if (OriginalText) {
 // Keep the native splash visible until splash.tsx explicitly hides it.
 // Never hide it here — doing so causes a blank/Metro screen gap.
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Used by expo-router when a screen throws while rendering: a retry screen instead
+// of a blank white one that has to be force-closed.
+export function ErrorBoundary({ retry }: { error: Error; retry: () => Promise<void> }) {
+  return (
+    <RN.View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#FFFFFF' }}>
+      <OriginalText style={{ fontSize: 18, fontWeight: '700', color: '#111827', marginBottom: 8 }}>Something went wrong</OriginalText>
+      <OriginalText style={{ fontSize: 14, color: '#4B5563', textAlign: 'center', marginBottom: 20 }}>Please check your internet connection and try again.</OriginalText>
+      <RN.TouchableOpacity onPress={() => { retry(); }} style={{ backgroundColor: '#02743F', paddingHorizontal: 28, paddingVertical: 12, borderRadius: 10 }}>
+        <OriginalText style={{ color: '#FFFFFF', fontWeight: '700' }}>Try again</OriginalText>
+      </RN.TouchableOpacity>
+    </RN.View>
+  );
+}
 
 export default function RootLayout() {
   // Start loading fonts in the background. We do NOT block rendering on this —
@@ -352,6 +367,7 @@ function RootLayoutContent() {
         onSecondaryPress={dismissAppMessage}
       />
       <GlobalAlertHost />
+      <OfflineBanner />
     </NavigationThemeProvider>
   );
 }

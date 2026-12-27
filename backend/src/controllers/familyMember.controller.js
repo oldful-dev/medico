@@ -1,5 +1,5 @@
 const prisma = require('../config/database');
-const { isValidPersonName, isValidMedicalText } = require('../utils/inputValidation');
+const { isValidPersonName, isValidMedicalText, isValidDateOfBirth } = require('../utils/inputValidation');
 const { sendResponse } = require('../utils/helpers');
 const { logger } = require('../config/logger');
 
@@ -29,6 +29,9 @@ const addFamilyMember = async (req, res, next) => {
         }
 
         const { name, relation, gender, dateOfBirth, bloodGroup, allergies, chronicConditions, emergencyNotes } = req.body;
+        if (!isValidDateOfBirth(dateOfBirth)) {
+            return sendResponse(res, 400, null, 'Date of birth cannot be in the future');
+        }
 
         if (!name || !relation) {
             return sendResponse(res, 400, null, 'Name and relation are required');
@@ -70,6 +73,9 @@ const updateFamilyMember = async (req, res, next) => {
 
         const { memberId } = req.params;
         const { name, relation, gender, dateOfBirth, bloodGroup, allergies, chronicConditions, emergencyNotes } = req.body;
+        if (!isValidDateOfBirth(dateOfBirth)) {
+            return sendResponse(res, 400, null, 'Date of birth cannot be in the future');
+        }
 
         const member = await prisma.familyMember.findUnique({ where: { id: memberId } });
         if (!member || member.userId !== req.user.id) {

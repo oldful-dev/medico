@@ -26,4 +26,14 @@ const isValidMedicalText = (value) => {
     return t.length === 0 || (/\p{L}/u.test(t) && !/^[\d\s,.\-]+$/.test(t));
 };
 
-module.exports = { normalizeIndianMobile, isValidPersonName, isValidMedicalText };
+/** Date of birth: optional, but if given it must be a real date, not in the future, under 120 years ago. */
+const isValidDateOfBirth = (value) => {
+    if (value === undefined || value === null || value === '') return true;
+    const dob = new Date(value);
+    if (Number.isNaN(dob.getTime())) return false;
+    const now = new Date();
+    // One day of slack: a date-only value is parsed as UTC, which can be "tomorrow" in IST.
+    return dob.getTime() <= now.getTime() + 24 * 60 * 60 * 1000 && now.getFullYear() - dob.getFullYear() <= 120;
+};
+
+module.exports = { normalizeIndianMobile, isValidPersonName, isValidMedicalText, isValidDateOfBirth };

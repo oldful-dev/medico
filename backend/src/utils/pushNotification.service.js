@@ -10,7 +10,7 @@ const prisma = require('../config/database');
 /**
  * Send push notification to a single user by userId
  */
-const sendPushToUser = async (userId, { title, body, data = {} }) => {
+const sendPushToUser = async (userId, { title, body, data = {}, templateId, metadata }) => {
     try {
         const user = await prisma.user.findUnique({
             where: { id: userId },
@@ -30,6 +30,8 @@ const sendPushToUser = async (userId, { title, body, data = {} }) => {
                     channel: 'PUSH',
                     recipientId: userId,
                     recipientType: 'user',
+                    templateId,
+                    metadata,
                     subject: title,
                     body,
                     isSent: false,
@@ -63,6 +65,8 @@ const sendPushToUser = async (userId, { title, body, data = {} }) => {
                 channel: 'PUSH',
                 recipientId: userId,
                 recipientType: 'user',
+                templateId,
+                metadata,
                 subject: title,
                 body,
                 isSent: true,
@@ -89,6 +93,8 @@ const sendPushToUser = async (userId, { title, body, data = {} }) => {
                 channel: 'PUSH',
                 recipientId: userId,
                 recipientType: 'user',
+                templateId,
+                metadata,
                 subject: title,
                 body,
                 isSent: false,

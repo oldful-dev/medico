@@ -296,7 +296,6 @@ export default function MyBookingsScreen() {
 
     const fetchAll = async () => {
         try {
-            setLoading(true);
             const [labRes, svcRes, meetupRes, productRes] = await Promise.allSettled([
                 labService.getUserLabOrders(),
                 bookingService.getMyBookings(),
@@ -312,6 +311,8 @@ export default function MyBookingsScreen() {
                 all.push(...(meetupRes.value.data as any[]).map(normalizeMeetup));
             if (productRes.status === 'fulfilled' && productRes.value.success && Array.isArray(productRes.value.data))
                 all.push(...(productRes.value.data as ProductOrder[]).map(normalizeProductOrder));
+            // Every request failed (offline): keep the list already on screen.
+            if ([labRes, svcRes, meetupRes, productRes].every(r => r.status === 'rejected')) return;
             all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
             setBookings(all);
         } catch (e) {
@@ -420,9 +421,14 @@ export default function MyBookingsScreen() {
         // show one consistent state instead of two contradictory badges.
         const paymentFailedUnconfirmed = booking.paymentStatus === 'failed'
             && ['hold_created', 'payment_pending', 'pending'].includes(booking.status);
+        // A booked home-care visit with nobody assigned yet must say so, not sit blank.
+        const awaitingCaregiver = booking.category === 'health' && !booking.assignedPersonnel
+            && (booking.status === 'confirmed' || booking.status === 'pending');
         const status = paymentFailedUnconfirmed
             ? { label: 'Payment Failed', color: '#EF4444' }
-            : STATUS_META[booking.status];
+            : awaitingCaregiver
+                ? { label: 'Assigning Caregiver', color: '#D97706' }
+                : STATUS_META[booking.status];
         const isUpcoming = isItemUpcoming(booking) && (
             !paymentFailedUnconfirmed && (booking.status === 'confirmed' || booking.status === 'pending'
             || booking.status === 'hold_created' || booking.status === 'payment_pending')

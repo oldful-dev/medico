@@ -77,7 +77,14 @@ export default function SlideToCall({ onSlideComplete }: SlideToCallProps) {
         })
     ).current;
 
+    const sendingRef = useRef(false);
+
     const handleSOSComplete = async () => {
+        // Close the countdown before sending: the request (GPS + network) can take
+        // several seconds, and a Cancel button left on screen would not stop it.
+        setShowCountdown(false);
+        if (sendingRef.current) return;
+        sendingRef.current = true;
         try {
             AnalyticsEvents.trackSOSTriggered();
             
@@ -108,7 +115,7 @@ export default function SlideToCall({ onSlideComplete }: SlideToCallProps) {
                 }
             }
         } finally {
-            setShowCountdown(false);
+            sendingRef.current = false;
             // Reset thumb
             translateX.setValue(0);
         }

@@ -497,6 +497,43 @@ const initCronJobs = () => {
         }
     });
 
+    // ─── Booking reminder push (every 5 minutes) ─────────
+    // One push per booking, sent when it is within the next hour. The notification
+    // log row (templateId + bookingId) is what stops a second send.
+    cron.schedule('*/5 * * * *', async () => {
+        try {
+            const now = new Date();
+            const upcoming = await prisma.booking.findMany({
+                where: {
+                    status: { in: ['PENDING', 'CONFIRMED', 'ASSIGNED'] },
+                    scheduledDate: { gt: now, lte: new Date(now.getTime() + 60 * 60 * 1000) },
+                    // Booked for "now-ish" at creation time needs no reminder.
+                    createdAt: { lt: new Date(now.getTime() - 5 * 60 * 1000) },
+                },
+                select: { id: true, userId: true, bookingCode: true, scheduledDate: true, service: { select: { name: true } } },
+                take: 200,
+            });
+            const { sendPushToUser } = require('../utils/pushNotification.service');
+            for (const booking of upcoming) {
+                const already = await prisma.notificationLog.findFirst({
+                    where: { templateId: 'BOOKING_REMINDER', metadata: { path: ['bookingId'], equals: booking.id } },
+                    select: { id: true },
+                });
+                if (already) continue;
+                const time = booking.scheduledDate.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+                await sendPushToUser(booking.userId, {
+                    title: 'Upcoming booking reminder',
+                    body: `Your ${booking.service?.name || 'service'} booking ${booking.bookingCode} is at ${time}.`,
+                    data: { bookingId: booking.id, type: 'BOOKING_REMINDER' },
+                    templateId: 'BOOKING_REMINDER',
+                    metadata: { bookingId: booking.id },
+                });
+            }
+        } catch (error) {
+            logger.error('CRON booking reminder error:', error);
+        }
+    });
+
     logger.info('✅ All cron jobs registered');
 };
 

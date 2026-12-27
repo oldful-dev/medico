@@ -5,6 +5,7 @@
 // ──────────────────────────────────────────────
 
 import { Platform } from 'react-native';
+import { reportNetworkStatus } from './networkStatus';
 
 function resolveApiBaseUrl(): string {
     const raw = process.env.EXPO_PUBLIC_API_URL?.trim();
@@ -121,6 +122,7 @@ class ApiClient {
         try {
             const response = await fetch(url, fetchConfig);
             clearTimeout(timeoutId);
+            reportNetworkStatus(false);
 
             // Handle 401 — attempt token refresh
             if (response.status === 401 && this.refreshToken) {
@@ -144,6 +146,7 @@ class ApiClient {
             if (error instanceof ApiError) throw error;
             
             const err = error as Error;
+            reportNetworkStatus(true);
             if (err.name === 'AbortError') {
                 throw new ApiError(408, 'Request timed out. Please check your internet connection.');
             }
@@ -192,8 +195,10 @@ class ApiClient {
                 return true;
             }
             return false;
-        } catch {
-            return false;
+        } catch (error) {
+            // Could not reach the server: that is not a rejected token, so do not
+            // report "refresh failed" (which signs the user out).
+            throw new ApiError(0, `Network error: ${(error as Error).message}`);
         }
     }
 

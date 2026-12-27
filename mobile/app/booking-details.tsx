@@ -764,7 +764,9 @@ export default function BookingDetailsScreen() {
                             </View>
                             <Text style={styles.gridLabel}>{t('booking_details.assigned_personnel')}</Text>
                             <Text style={styles.gridValue}>
-                                {booking.assignedPersonnel || t('booking_details.not_assigned')}
+                                {booking.assignedPersonnel || (booking.serviceType === 'service' && (booking.status === 'confirmed' || booking.status === 'pending')
+                                    ? 'Assigning caregiver'
+                                    : t('booking_details.not_assigned'))}
                             </Text>
                         </View>
                     </View>

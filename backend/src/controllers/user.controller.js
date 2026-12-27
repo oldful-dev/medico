@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { normalizeIndianMobile, isValidPersonName } = require('../utils/inputValidation');
+const { normalizeIndianMobile, isValidPersonName, isValidDateOfBirth } = require('../utils/inputValidation');
 const prisma = require('../config/database');
 const { paginate, sendResponse, sendPaginatedResponse, generateUserId } = require('../utils/helpers');
 const { sendWelcomeNotifications } = require('../utils/notifications');
@@ -267,6 +267,9 @@ const getUserById = async (req, res, next) => {
 const createUser = async (req, res, next) => {
     try {
         const { name, phone, email, gender, dateOfBirth, cityId, preferredLanguage, profileImageUrl, emergencyNumber, flatNumber, addressLine, line1, line2, referralCode: enteredReferralCode } = req.body;
+        if (!isValidDateOfBirth(req.body.dateOfBirth)) {
+            return sendResponse(res, 400, null, 'Date of birth cannot be in the future');
+        }
 
         if (!name || name.trim().length < 3) return sendResponse(res, 400, null, 'name is required (min 3 characters)');
         if (!phone) return sendResponse(res, 400, null, 'phone is required');
@@ -407,6 +410,9 @@ const updateUser = async (req, res, next) => {
         }
 
         const { name, email, phone, cityId, gender, dateOfBirth, preferredLanguage, healthTag, status, pushEnabled, smsEnabled, whatsappEnabled, emailMarketingEnabled, emailNotificationsEnabled } = req.body;
+        if (!isValidDateOfBirth(req.body.dateOfBirth)) {
+            return sendResponse(res, 400, null, 'Date of birth cannot be in the future');
+        }
 
         // Strict Rule: Only Super Admin can add, remove, or update a user's mobile number and email address
         if ((email !== undefined || phone !== undefined) && req.user?.role !== 'SUPER_ADMIN') {
@@ -1027,6 +1033,9 @@ const updateMyProfile = async (req, res, next) => {
         }
 
         const { name, gender, dateOfBirth, preferredLanguage, profileImageUrl, pushEnabled, smsEnabled, whatsappEnabled, emailMarketingEnabled, emailNotificationsEnabled } = req.body;
+        if (!isValidDateOfBirth(req.body.dateOfBirth)) {
+            return sendResponse(res, 400, null, 'Date of birth cannot be in the future');
+        }
         const data = {};
         if (name !== undefined) data.name = name;
         if (gender !== undefined) data.gender = gender;
